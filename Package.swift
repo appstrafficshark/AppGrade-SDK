@@ -16,7 +16,10 @@ let package = Package(
     targets: [
         .target(
             name: "AppGradeSDK",
-            path: "Sources/AppGrade" 
+            path: "Sources/AppGrade",
+            resources: [
+                .copy("Resources/PrivacyInfo.xcprivacy")
+            ]
         ),
         .testTarget(
             name: "AppGradeSDKTests",

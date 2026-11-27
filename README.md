@@ -11,14 +11,15 @@ AppGrade.pro helps you understand your users by collecting **device, network, at
 
 AppGrade.pro collects and sends:
 
-- 📱 Device information (model, OS, app version)
+- 📱 Device information (model, OS, screen, locale)
 - 🌐 Network information (carrier, connection type)
 - 🔗 Attribution data (install source, campaign tracking)
 - 🧾 Receipt information (IAP & subscriptions)
 - ⏱ Session tracking (app usage duration, foreground time)
-- 📊 Analytics events (custom tracking)
+- 📊 Lifecycle events (launch, background, attribution, purchases)
 
 All data is designed for **server-side processing and validation**.
+See [DATA_CATALOG.md](DATA_CATALOG.md) for the full list of collected fields.
 
 ---
 
@@ -56,7 +57,7 @@ Then add the `AppGradeSDK` product to your app target.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/appstrafficshark/AppGrade-SDK.git", from: "1.0.0")
+    .package(url: "https://github.com/appstrafficshark/AppGrade-SDK.git", from: "1.1.0")
 ],
 targets: [
     .target(
@@ -74,13 +75,17 @@ targets: [
 ## 🚀 Quick Start
 
 ```swift
-import AppGrade
+import AppGradeSDK
 
 AppGrade.shared.configure(
-    apiKey: "YOUR_API_KEY",
-    enableLogging: true
+    apiKey: "agk_YOUR_KEY",
+    secret: "ags_YOUR_SECRET",
+    enableLogs: true
 )
 ```
+
+Get the key and the secret for your app in the AppGrade dashboard. They are issued after you confirm
+ownership of the app, and work only for the app's bundle ID.
 
 ## 🔗 Attribution
 
@@ -88,6 +93,7 @@ AppGrade.shared.configure(
 
 ```swift
 import AppTrackingTransparency
+import AppGradeSDK
 
 func requestTrackingAndUpdateAttribution() async {
     guard ATTrackingManager.trackingAuthorizationStatus == .notDetermined else { return }

@@ -3,7 +3,7 @@
 
 **Lightweight iOS SDK for analytics, attribution, subscriptions, and user behavior tracking.**
 
-AppGrade.pro helps you understand your users by collecting **device, network, attribution, receipt, and session data** — and sending it to backend in a clean, structured way.
+AppGrade.pro helps you understand your users by collecting **device, network, attribution, receipt, and session data** — and sending it to the AppGrade backend in a clean, structured way.
 
 ---
 
@@ -41,6 +41,15 @@ AppGrade.pro is built for developers who want:
 
 ---
 
+## 📋 Requirements
+
+- iOS 16.0+
+- Xcode 15+ / Swift 5.8+
+- An SDK key (`agk_…`) and secret (`ags_…`) from the AppGrade dashboard. They are issued after you
+  confirm ownership of the app and work only for the app's bundle ID.
+
+---
+
 ## ⚙️ Installation
 
 ### Swift Package Manager
@@ -69,35 +78,199 @@ targets: [
 ]
 ```
 
-
 ---
 
 ## 🚀 Quick Start
 
+Call `configure` once, as early as possible in the app's launch. The SDK then sends a `launch_app`
+event and tracks sessions automatically.
+
+### SwiftUI
+
 ```swift
+import SwiftUI
 import AppGradeSDK
 
-AppGrade.shared.configure(
-    apiKey: "agk_YOUR_KEY",
-    secret: "ags_YOUR_SECRET",
-    enableLogs: true
-)
+@main
+struct MyApp: App {
+
+    init() {
+        AppGrade.shared.configure(
+            apiKey: "agk_YOUR_KEY",
+            secret: "ags_YOUR_SECRET",
+            enableLogs: true
+        )
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+        }
+    }
+}
 ```
 
-Get the key and the secret for your app in the AppGrade dashboard. They are issued after you confirm
-ownership of the app, and work only for the app's bundle ID.
-
-## 🔗 Attribution
-
-### Correct usage
+### UIKit
 
 ```swift
+import UIKit
+import AppGradeSDK
+
+@main
+class AppDelegate: UIResponder, UIApplicationDelegate {
+
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        AppGrade.shared.configure(
+            apiKey: "agk_YOUR_KEY",
+            secret: "ags_YOUR_SECRET",
+            enableLogs: true
+        )
+        return true
+    }
+}
+```
+
+`enableLogs: true` prints SDK logs to the Xcode console, prefixed with `[AppGradeSDK]`.
+Set it to `false` in release builds.
+
+---
+
+## 🔗 Attribution (App Tracking Transparency)
+
+The SDK reads the IDFA only if the user allows tracking. After the user answers the tracking prompt,
+call `updateAttributionInfo()` so the SDK sends an `after_idfa` event with the new status.
+
+1. Add `NSUserTrackingUsageDescription` to your app's `Info.plist` with a message explaining why you
+   ask for tracking. Without it the app crashes when the prompt is requested.
+2. Request permission when the app is **active**. A request made earlier (for example in
+   `didFinishLaunchingWithOptions`) is ignored by iOS and no prompt is shown.
+
+### SwiftUI
+
+```swift
+import SwiftUI
 import AppTrackingTransparency
 import AppGradeSDK
 
+struct ContentView: View {
+
+    var body: some View {
+        Text("Hello")
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                Task { await requestTrackingAndUpdateAttribution() }
+            }
+    }
+}
+
 func requestTrackingAndUpdateAttribution() async {
     guard ATTrackingManager.trackingAuthorizationStatus == .notDetermined else { return }
-    let _ = await ATTrackingManager.requestTrackingAuthorization()
+    _ = await ATTrackingManager.requestTrackingAuthorization()
     AppGrade.shared.updateAttributionInfo()
 }
 ```
+
+### UIKit
+
+```swift
+import UIKit
+import AppTrackingTransparency
+import AppGradeSDK
+
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+
+    var window: UIWindow?
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        Task { await requestTrackingAndUpdateAttribution() }
+    }
+}
+
+func requestTrackingAndUpdateAttribution() async {
+    guard ATTrackingManager.trackingAuthorizationStatus == .notDetermined else { return }
+    _ = await ATTrackingManager.requestTrackingAuthorization()
+    AppGrade.shared.updateAttributionInfo()
+}
+```
+
+The prompt is shown only once per install, so `updateAttributionInfo()` is called only once.
+
+---
+
+## 🧾 Purchases and subscriptions
+
+Report a purchase after you have verified the transaction. The SDK attaches the App Store receipt
+and sends a `user_subscribed` or `user_purchase` event.
+
+The example below uses StoreKit 2 and works the same in SwiftUI and UIKit:
+
+```swift
+import StoreKit
+import AppGradeSDK
+
+// `StoreKit.Transaction`: SwiftUI also has a type named `Transaction`.
+func report(_ transaction: StoreKit.Transaction) {
+    let isSandbox = transaction.environment != .production
+
+    switch transaction.productType {
+    case .autoRenewable:
+        AppGrade.shared.sendSubscriptionInfo(
+            canceledAt: transaction.revocationDate,
+            expiresDate: transaction.expirationDate ?? Date(),
+            originalTransactionId: String(transaction.originalID),
+            productId: transaction.productID,
+            startedAt: transaction.purchaseDate,
+            status: "active",
+            isAutorenewEnabled: true,
+            isInRetryBilling: false,
+            isIntroductoryActivated: transaction.offerType == .introductory,
+            isLocal: true,
+            isSandbox: isSandbox
+        )
+    default:
+        AppGrade.shared.sendNonRenewingPurchaseInfo(
+            productId: transaction.productID,
+            canceledAt: transaction.revocationDate,
+            purchasedAt: transaction.purchaseDate,
+            transactionId: String(transaction.id),
+            isLocal: true,
+            isSandbox: isSandbox
+        )
+    }
+}
+```
+
+| Parameter | Meaning |
+|-----------|---------|
+| `status` | Subscription status as your app sees it, e.g. `active` |
+| `isAutorenewEnabled` | Auto-renew is on (`Product.SubscriptionInfo.RenewalInfo.willAutoRenew`) |
+| `isInRetryBilling` | The subscription is in billing retry |
+| `isIntroductoryActivated` | An introductory or trial offer was used |
+| `isLocal` | The transaction was verified on the device, not by your server |
+| `isSandbox` | The transaction is from the sandbox or Xcode environment |
+
+---
+
+## 🔒 Privacy
+
+- The SDK ships a privacy manifest (`PrivacyInfo.xcprivacy`). Xcode merges it into your app's
+  privacy report when you archive the app.
+- List the data the SDK collects in your App Store privacy details and your privacy policy.
+  See [DATA_CATALOG.md](DATA_CATALOG.md) for every field.
+- The IDFA is sent only if the user allows tracking.
+
+---
+
+## 🛠 Troubleshooting
+
+With `enableLogs: true` the SDK prints what it does:
+
+| Log | Meaning |
+|-----|---------|
+| `✅ Sent launch_app event_id=…` | The event reached the server |
+| `🗑 Dropping rejected … HTTP 401` | Wrong key or secret, or the key belongs to another bundle ID |
+| `🗑 Dropping rejected … HTTP 409` | The server has already received this event |
+| `❌ Send failed …` | Network error. The SDK retries automatically |
+
+In the Simulator, Apple Ads attribution is not available (`Attribution is only available on iOS or
+ipadOS` in the console) and the install is reported as `organic`. Test attribution on a real device.

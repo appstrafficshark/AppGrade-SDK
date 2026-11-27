@@ -9,13 +9,16 @@ protocol RequestServiceProtocol {
 }
 
 // MARK: - RequestService
-final class RequestService {
+/// Session time is updated from lifecycle notifications and read from background tasks,
+/// so it is guarded by a lock.
+final class RequestService: @unchecked Sendable {
     
     private let apiKey: String
     private let sessionId: String
     private let coreInfo: SDKStorageData
     
     private let sessionStart: TimeInterval
+    private let lock = NSLock()
     private var sessionInactiveStart: TimeInterval?
     private var sessionInactiveTime: TimeInterval = 0
     
@@ -57,18 +60,26 @@ extension RequestService: RequestServiceProtocol {
     }
             
     func updateSessionTime(event: AppStateType) {
-        switch event {
-        case .background:
-            self.sessionInactiveStart = Date().timeIntervalSince1970
-        case .active:
-            guard let sessionInactiveStart else { return }
-            let duration = Date().timeIntervalSince1970 - sessionInactiveStart
-            self.sessionInactiveTime += duration
+        lock.withLock {
+            let now = Date().timeIntervalSince1970
+            switch event {
+            case .background:
+                sessionInactiveStart = now
+            case .active:
+                guard let inactiveStart = sessionInactiveStart else { return }
+                sessionInactiveTime += now - inactiveStart
+                sessionInactiveStart = nil
+            }
         }
     }
 
     func currentSessionTime() -> TimeInterval {
-        return Date().timeIntervalSince1970 - sessionStart - sessionInactiveTime
+        lock.withLock {
+            let now = Date().timeIntervalSince1970
+            // While in the background, time since going inactive does not count.
+            let currentInactive = sessionInactiveStart.map { now - $0 } ?? 0
+            return now - sessionStart - sessionInactiveTime - currentInactive
+        }
     }
     
 }

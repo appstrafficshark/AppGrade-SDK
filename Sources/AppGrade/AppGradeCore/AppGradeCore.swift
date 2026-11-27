@@ -26,12 +26,7 @@ final class AppGradeCore {
     private let userPurchaseId: String
     private let leftAppId: String
 
-    private var deviceInfo: SendingDeviceInfoModel?
-    private var networkInfo: NetworkInfoModel?
-    private var sessionInfo: SessionInfoModel?
-    private var attributionInfo: AttributionInfo?
-    private var subscriptionInfo: ReceiptSubscriptionInfoModel?
-    private var purchaseInfo: ReceiptNonRenewingPurchaseInfoModel?
+    private let snapshot = EventSnapshot()
 
     init(configuration: SDKConfiguration) {
         self.config = configuration
@@ -69,7 +64,7 @@ final class AppGradeCore {
         logService.log("✅ Attribution update started", debugLog: true)
         Task {
             let attribution = await attributionService.collect()
-            attributionInfo = attribution
+            await snapshot.set(attribution: attribution)
             logService.log("✅ Attribution Info collected: \(attribution)", debugLog: true)
             await send(id: launchAppId, eventType: .afterIdfa)
             logService.log("✅ Attribution updated", debugLog: true)
@@ -79,7 +74,7 @@ final class AppGradeCore {
     func sendSubscriptionInfo(info: AppGradeSubscriptionInfo) {
         Task {
             let receipt = await receiptInfoService.collect(subscription: info)
-            subscriptionInfo = receipt
+            await snapshot.set(subscription: receipt)
             logService.log("✅ SubscriptionInfo: \(receipt)", debugLog: true)
             await send(id: userSubscribedId, eventType: .userSubscribed)
             logService.log("✅ SubscriptionInfo updated", debugLog: true)
@@ -89,7 +84,7 @@ final class AppGradeCore {
     func sendNonRenewingPurchaseInfo(info: AppGradeNonRenewingPurchaseInfo) {
         Task {
             let receipt = await receiptInfoService.collect(nonRenewingPurchase: info)
-            purchaseInfo = receipt
+            await snapshot.set(purchase: receipt)
             logService.log("✅ NonRenewingPurchase: \(receipt)", debugLog: true)
             await send(id: userPurchaseId, eventType: .userPurchase)
             logService.log("✅ NonRenewingPurchase updated", debugLog: true)
@@ -104,36 +99,38 @@ private extension AppGradeCore {
     func collectAndSend() async {
         // - Device Info
         let device = await deviceService.collect()
-        deviceInfo = device
+        await snapshot.set(device: device)
         logService.log("✅ Device Info collected: \(device)", debugLog: true)
 
         // - Network Info
         let network = await networkService.collect()
-        networkInfo = network
+        await snapshot.set(network: network)
         logService.log("✅ Network Info collected: \(network)", debugLog: true)
 
         // - Session Info
         let session = await sessionService.collect(data: storageService.coreInfo)
-        sessionInfo = session
+        await snapshot.set(session: session)
         logService.log("✅ Session Info collected: \(session)", debugLog: true)
 
         // - Attribution Info
         let attribution = await attributionService.collect()
-        attributionInfo = attribution
+        await snapshot.set(attribution: attribution)
         logService.log("✅ Attribution Info collected: \(attribution)", debugLog: true)
 
         await send(id: launchAppId, eventType: .launchApp)
     }
 
+    /// Called synchronously from lifecycle notifications: session timing is updated right away,
+    /// only the network collection and sending run in a task.
     func handleAppState(_ event: AppStateType) {
         requestService.updateSessionTime(event: event)
         switch event {
         case .background:
             logService.log("user left the app", debugLog: false)
+            _ = sessionService.endSession()
             Task {
-                _ = self.sessionService.endSession()
                 let network = await self.networkService.collect()
-                self.networkInfo = network
+                await self.snapshot.set(network: network)
                 logService.log("✅ App Exit Info collected: \(network)", debugLog: true)
                 await self.send(id: self.leftAppId, eventType: .leftApp)
             }
@@ -145,20 +142,28 @@ private extension AppGradeCore {
 
     func makePayload() async -> EventInfoModel {
         let device: SendingDeviceInfoModel
-        if let deviceInfo { device = deviceInfo } else { device = await deviceService.collect() }
-        deviceInfo = device
+        if let cached = await snapshot.device { device = cached } else {
+            device = await deviceService.collect()
+            await snapshot.set(device: device)
+        }
 
         let network: NetworkInfoModel
-        if let networkInfo { network = networkInfo } else { network = await networkService.collect() }
-        networkInfo = network
+        if let cached = await snapshot.network { network = cached } else {
+            network = await networkService.collect()
+            await snapshot.set(network: network)
+        }
 
         let session: SessionInfoModel
-        if let sessionInfo { session = sessionInfo } else { session = await sessionService.collect(data: storageService.coreInfo) }
-        sessionInfo = session
+        if let cached = await snapshot.session { session = cached } else {
+            session = await sessionService.collect(data: storageService.coreInfo)
+            await snapshot.set(session: session)
+        }
 
         let attribution: AttributionInfo
-        if let attributionInfo { attribution = attributionInfo } else { attribution = await attributionService.collect() }
-        attributionInfo = attribution
+        if let cached = await snapshot.attribution { attribution = cached } else {
+            attribution = await attributionService.collect()
+            await snapshot.set(attribution: attribution)
+        }
 
         let sessionTime = Int(requestService.currentSessionTime())
         return EventInfoModel(device: device,
@@ -166,8 +171,8 @@ private extension AppGradeCore {
                               session: session,
                               attribution: attribution,
                               sessionTime: max(0, sessionTime),
-                              subscription: subscriptionInfo,
-                              nonRenewingPurchase: purchaseInfo)
+                              subscription: await snapshot.subscription,
+                              nonRenewingPurchase: await snapshot.purchase)
     }
 
     /// Sends one event carrying the full snapshot payload.

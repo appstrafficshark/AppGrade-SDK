@@ -20,12 +20,6 @@ final class AppGradeCore {
     private let storageService: StorageServiceProtocol
     private let sessionId: String
 
-    // - Id
-    private let launchAppId: String
-    private let userSubscribedId: String
-    private let userPurchaseId: String
-    private let leftAppId: String
-
     private let snapshot = EventSnapshot()
 
     init(configuration: SDKConfiguration) {
@@ -34,7 +28,7 @@ final class AppGradeCore {
         self.sessionId = UUID().uuidString
         self.logService = LogService(enableLogs: configuration.enableLogs)
 
-        self.requestService = RequestService(apiKey: configuration.apiKey, sessionId: self.sessionId, coreInfo: self.storageService.coreInfo, logService: self.logService)
+        self.requestService = RequestService(apiKey: configuration.apiKey, secret: configuration.secret, sessionId: self.sessionId, coreInfo: self.storageService.coreInfo, logService: self.logService)
 
         self.deviceService = DeviceInfoService()
         self.networkService = NetworkInfoService()
@@ -42,11 +36,6 @@ final class AppGradeCore {
         self.attributionService = AttributionInfoService()
         self.receiptInfoService = ReceiptInfoService(logService: self.logService)
 
-        self.launchAppId = UUID().uuidString
-        self.userSubscribedId = UUID().uuidString
-        self.userPurchaseId = UUID().uuidString
-        self.leftAppId = UUID().uuidString
-        
         self.observer.onStateChanges = { [weak self] state in
             self?.handleAppState(state)
         }
@@ -66,7 +55,7 @@ final class AppGradeCore {
             let attribution = await attributionService.collect()
             await snapshot.set(attribution: attribution)
             logService.log("✅ Attribution Info collected: \(attribution)", debugLog: true)
-            await send(id: launchAppId, eventType: .afterIdfa)
+            await send(eventType: .afterIdfa)
             logService.log("✅ Attribution updated", debugLog: true)
         }
     }
@@ -76,7 +65,7 @@ final class AppGradeCore {
             let receipt = await receiptInfoService.collect(subscription: info)
             await snapshot.set(subscription: receipt)
             logService.log("✅ SubscriptionInfo: \(receipt)", debugLog: true)
-            await send(id: userSubscribedId, eventType: .userSubscribed)
+            await send(eventType: .userSubscribed)
             logService.log("✅ SubscriptionInfo updated", debugLog: true)
         }
     }
@@ -86,7 +75,7 @@ final class AppGradeCore {
             let receipt = await receiptInfoService.collect(nonRenewingPurchase: info)
             await snapshot.set(purchase: receipt)
             logService.log("✅ NonRenewingPurchase: \(receipt)", debugLog: true)
-            await send(id: userPurchaseId, eventType: .userPurchase)
+            await send(eventType: .userPurchase)
             logService.log("✅ NonRenewingPurchase updated", debugLog: true)
         }
     }
@@ -117,7 +106,7 @@ private extension AppGradeCore {
         await snapshot.set(attribution: attribution)
         logService.log("✅ Attribution Info collected: \(attribution)", debugLog: true)
 
-        await send(id: launchAppId, eventType: .launchApp)
+        await send(eventType: .launchApp)
     }
 
     /// Called synchronously from lifecycle notifications: session timing is updated right away,
@@ -132,7 +121,7 @@ private extension AppGradeCore {
                 let network = await self.networkService.collect()
                 await self.snapshot.set(network: network)
                 logService.log("✅ App Exit Info collected: \(network)", debugLog: true)
-                await self.send(id: self.leftAppId, eventType: .leftApp)
+                await self.send(eventType: .leftApp)
             }
         case .active:
             logService.log("user returned to the app", debugLog: false)
@@ -176,10 +165,10 @@ private extension AppGradeCore {
     }
 
     /// Sends one event carrying the full snapshot payload.
-    func send(id: String, eventType: EventType) async {
+    func send(eventType: EventType) async {
         let payload = await makePayload()
         do {
-            try await requestService.track(id: id, eventType: eventType, model: payload)
+            try await requestService.track(eventType: eventType, model: payload)
         } catch {
             logService.log("Track failed ❌ \(error)", debugLog: false)
         }

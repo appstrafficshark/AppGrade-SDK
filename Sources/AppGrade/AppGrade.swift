@@ -17,10 +17,22 @@ public class AppGrade {
     private init() {}
     
     // MARK: - Initialization
-    public func configure(apiKey: String, enableLogs: Bool = false) {
+    /// Starts the SDK. Call once, as early as possible (for example in `application(_:didFinishLaunchingWithOptions:)`).
+    ///
+    /// - Parameters:
+    ///   - apiKey: The app's SDK key from the AppGrade dashboard (`agk_…`).
+    ///   - secret: The app's SDK secret from the AppGrade dashboard (`ags_…`). Used to sign requests.
+    ///   - enableLogs: Prints SDK logs to the console.
+    public func configure(apiKey: String, secret: String, enableLogs: Bool = false) {
+        if !apiKey.hasPrefix("agk_") {
+            print("[AppGradeSDK] --- ⚠️ apiKey should start with \"agk_\". Check the key in the AppGrade dashboard")
+        }
+        if !secret.hasPrefix("ags_") {
+            print("[AppGradeSDK] --- ⚠️ secret should start with \"ags_\". Check the secret in the AppGrade dashboard")
+        }
         let newCore: AppGradeCore? = lock.withLock {
             guard _core == nil else { return nil }
-            let core = AppGradeCore(configuration: SDKConfiguration(apiKey: apiKey, enableLogs: enableLogs))
+            let core = AppGradeCore(configuration: SDKConfiguration(apiKey: apiKey, secret: secret, enableLogs: enableLogs))
             _core = core
             return core
         }

@@ -6,7 +6,7 @@ import AppGradeSDK
 class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        AppGrade.shared.configure(apiKey: "API_KEY", enableLogs: true)
+        AppGrade.shared.configure(apiKey: "agk_YOUR_KEY", secret: "ags_YOUR_SECRET", enableLogs: true)
         return true
     }
 

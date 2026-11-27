@@ -58,7 +58,7 @@ actor EventDispatcher {
 
     private func handleFailure(_ event: EventModel, error: Error) async {
         if isPermanent(error) {
-            logService.log("🗑 Dropping rejected \(event.eventName) event_id=\(event.eventId ?? event.id) error=\(error.localizedDescription)", debugLog: false)
+            logService.log("🗑 Dropping rejected \(event.eventName) event_id=\(event.eventId ?? event.id) error=\(Self.describe(error))", debugLog: false)
             await queue.remove(id: event.id)
             return
         }
@@ -69,12 +69,20 @@ actor EventDispatcher {
         updated.nextAttemptAt = Date().addingTimeInterval(delay)
         await queue.update(updated)
 
-        logService.log("❌ Send failed \(event.eventName) event_id=\(event.eventId ?? event.id) retry=\(updated.retryCount), next in \(Int(delay))s error=\(error.localizedDescription)", debugLog: false)
+        logService.log("❌ Send failed \(event.eventName) event_id=\(event.eventId ?? event.id) retry=\(updated.retryCount), next in \(Int(delay))s error=\(Self.describe(error))", debugLog: false)
     }
 
     /// 4xx responses (401 bad signature, 409 duplicate event_id, …) are dropped, as the API expects.
     /// The exception is a 401 that came with a large clock correction: the event is retried
     /// with a corrected `sign_timestamp`.
+    /// Shows the HTTP status for server errors instead of a generic localized message.
+    private static func describe(_ error: Error) -> String {
+        if case let NetworkService.SendError.http(status, _) = error {
+            return "HTTP \(status)"
+        }
+        return error.localizedDescription
+    }
+
     private func isPermanent(_ error: Error) -> Bool {
         guard case let NetworkService.SendError.http(status, clockAdjusted) = error else {
             return false

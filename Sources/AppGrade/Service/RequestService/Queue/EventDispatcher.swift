@@ -49,7 +49,7 @@ actor EventDispatcher {
 
         do {
             try await network.send(event: event)
-            logService.log("✅ Sent \(event.eventName) event_id=\(event.eventId ?? event.id) retry=\(event.retryCount)", debugLog: true)
+            logService.log("✅ Sent \(event.eventName) event_id=\(event.eventId ?? event.id) retry=\(event.retryCount)", debugLog: false)
             await queue.remove(id: event.id)
         } catch {
             await handleFailure(event, error: error)

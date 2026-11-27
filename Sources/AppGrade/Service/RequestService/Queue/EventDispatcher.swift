@@ -72,8 +72,14 @@ actor EventDispatcher {
         logService.log("❌ Send failed \(event.eventName) event_id=\(event.eventId ?? event.id) retry=\(updated.retryCount), next in \(Int(delay))s error=\(error.localizedDescription)", debugLog: false)
     }
 
+    /// 4xx responses (401 bad signature, 409 duplicate event_id, …) are dropped, as the API expects.
+    /// The exception is a 401 that came with a large clock correction: the event is retried
+    /// with a corrected `sign_timestamp`.
     private func isPermanent(_ error: Error) -> Bool {
-        guard case let NetworkService.SendError.http(status) = error else {
+        guard case let NetworkService.SendError.http(status, clockAdjusted) = error else {
+            return false
+        }
+        if status == 401 && clockAdjusted {
             return false
         }
         return (400..<500).contains(status) && status != 408 && status != 429

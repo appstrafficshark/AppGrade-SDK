@@ -3,7 +3,7 @@ import Foundation
 
 // MARK: - RequestServiceProtocol
 protocol RequestServiceProtocol {
-    func track<T: Encodable>(id: String?, eventType: EventType, model: T) async throws
+    func track<T: Encodable>(eventType: EventType, model: T) async throws
     func updateSessionTime(event: AppStateType)
     func currentSessionTime() -> TimeInterval
 }
@@ -26,7 +26,7 @@ final class RequestService: @unchecked Sendable {
     private let queue: EventQueue
     private let dispatcher: EventDispatcher
     
-    init(apiKey: String, sessionId: String, coreInfo: SDKStorageData, logService: LogServiceProtocol) {
+    init(apiKey: String, secret: String, sessionId: String, coreInfo: SDKStorageData, logService: LogServiceProtocol) {
         self.apiKey = apiKey
         self.sessionId = sessionId
         self.coreInfo = coreInfo
@@ -35,7 +35,7 @@ final class RequestService: @unchecked Sendable {
         self.logService = logService
         let storage = EventStorage()
         self.queue = EventQueue(storage: storage)
-        self.dispatcher = EventDispatcher(queue: queue, network: NetworkService(), logService: self.logService)
+        self.dispatcher = EventDispatcher(queue: queue, network: NetworkService(apiKey: apiKey, secret: secret), logService: self.logService)
         self.dispatcher.start()
     }
   
@@ -44,14 +44,16 @@ final class RequestService: @unchecked Sendable {
 // MARK: - RequestServiceProtocol
 extension RequestService: RequestServiceProtocol {
     
-    func track<T: Encodable>(id: String? = nil, eventType: EventType, model: T) async throws {
+    func track<T: Encodable>(eventType: EventType, model: T) async throws {
         do {
             let encoder = JSONEncoder()
             encoder.dateEncodingStrategy = .secondsSince1970
             let data = try encoder.encode(model)
             logService.log("📦 \(eventType.rawValue) payload: \(String(data: data, encoding: .utf8) ?? "<non-utf8 \(data.count) bytes>")", debugLog: true)
             let duration = currentSessionTime()
-            let event = EventModel(eventName: eventType.rawValue, id: UUID().uuidString, eventId: id ?? UUID().uuidString, apiKey: apiKey, coreInfo: coreInfo, sessionId: sessionId, payload: data, createdAt: Date(), sessionTime: duration, retryCount: 0, nextAttemptAt: nil)
+            // A new lowercase UUID for every event; retries reuse it (the server uses it as a nonce).
+            let eventId = UUID().uuidString.lowercased()
+            let event = EventModel(eventName: eventType.rawValue, id: eventId, eventId: eventId, apiKey: apiKey, coreInfo: coreInfo, sessionId: sessionId, payload: data, createdAt: Date(), sessionTime: duration, retryCount: 0, nextAttemptAt: nil)
             await queue.enqueue(event)
             dispatcher.notifyNewEvent()
         } catch {

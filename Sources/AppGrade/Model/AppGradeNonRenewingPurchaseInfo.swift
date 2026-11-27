@@ -2,7 +2,7 @@
 import Foundation
 
 // MARK: - AppGradeNonRenewingPurchaseInfo
-public struct AppGradeNonRenewingPurchaseInfo: Codable {
+public struct AppGradeNonRenewingPurchaseInfo: Codable, Sendable {
     let productId: String
     let canceledAt: Date?
     let purchasedAt: Date

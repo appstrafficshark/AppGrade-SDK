@@ -6,17 +6,29 @@ public class AppGrade {
 
     public static let shared = AppGrade()
     
-    private var configuration: SDKConfiguration?
-    private var core: AppGradeCore?
+    private let lock = NSLock()
+    private var _core: AppGradeCore?
+
+    /// The SDK can be called from any thread, so access to the core is guarded by a lock.
+    private var core: AppGradeCore? {
+        lock.withLock { _core }
+    }
     
     private init() {}
     
     // MARK: - Initialization
     public func configure(apiKey: String, enableLogs: Bool = false) {
-        let config = SDKConfiguration(apiKey: apiKey, enableLogs: enableLogs)
-        self.configuration = config
-        self.core = AppGradeCore(configuration: config)
-        core?.start()
+        let newCore: AppGradeCore? = lock.withLock {
+            guard _core == nil else { return nil }
+            let core = AppGradeCore(configuration: SDKConfiguration(apiKey: apiKey, enableLogs: enableLogs))
+            _core = core
+            return core
+        }
+        guard let newCore else {
+            print("[AppGradeSDK] --- ⚠️ configure(apiKey:) was called more than once; the extra call is ignored")
+            return
+        }
+        newCore.start()
     }
     
     // MARK: - Attribution

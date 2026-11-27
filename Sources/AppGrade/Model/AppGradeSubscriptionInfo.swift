@@ -2,7 +2,7 @@
 import Foundation
 
 // MARK: - AppGradeSubscriptionInfo
-public struct AppGradeSubscriptionInfo: Codable {
+public struct AppGradeSubscriptionInfo: Codable, Sendable {
     let canceledAt: Date?
     let expiresDate: Date
     let originalTransactionId: String?

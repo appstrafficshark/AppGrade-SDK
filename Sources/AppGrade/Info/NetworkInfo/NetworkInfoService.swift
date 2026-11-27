@@ -73,8 +73,17 @@ private extension NetworkInfoService {
         }
     }
 
+    /// The Simulator has no cellular service: CoreTelephony only logs XPC errors there.
+    var hasCellularService: Bool {
+        #if targetEnvironment(simulator)
+        return false
+        #else
+        return UIDevice.current.userInterfaceIdiom == .phone
+        #endif
+    }
+
     func getCellularTechnology() -> String {
-        guard UIDevice.current.userInterfaceIdiom == .phone else {
+        guard hasCellularService else {
             return "unsupported"
         }
         let networkInfo = CTTelephonyNetworkInfo()
@@ -82,7 +91,7 @@ private extension NetworkInfoService {
     }
 
     func getCarrierName() -> String {
-        guard UIDevice.current.userInterfaceIdiom == .phone else {
+        guard hasCellularService else {
             return "unsupported"
         }
         let networkInfo = CTTelephonyNetworkInfo()

@@ -26,7 +26,7 @@ final class RequestService: @unchecked Sendable {
     private let queue: EventQueue
     private let dispatcher: EventDispatcher
     
-    init(apiKey: String, secret: String, sessionId: String, coreInfo: SDKStorageData, logService: LogServiceProtocol) {
+    init(apiKey: String, secret: String, appStoreId: String?, sessionId: String, coreInfo: SDKStorageData, logService: LogServiceProtocol) {
         self.apiKey = apiKey
         self.sessionId = sessionId
         self.coreInfo = coreInfo
@@ -35,7 +35,7 @@ final class RequestService: @unchecked Sendable {
         self.logService = logService
         let storage = EventStorage()
         self.queue = EventQueue(storage: storage)
-        self.dispatcher = EventDispatcher(queue: queue, network: NetworkService(apiKey: apiKey, secret: secret), logService: self.logService)
+        self.dispatcher = EventDispatcher(queue: queue, network: NetworkService(apiKey: apiKey, secret: secret, appStoreIdProvider: AppStoreIdProvider(override: appStoreId, logService: logService)), logService: self.logService)
         self.dispatcher.start()
     }
   

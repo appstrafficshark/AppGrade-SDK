@@ -28,7 +28,7 @@ final class AppGradeCore {
         self.sessionId = UUID().uuidString
         self.logService = LogService(enableLogs: configuration.enableLogs)
 
-        self.requestService = RequestService(apiKey: configuration.apiKey, secret: configuration.secret, sessionId: self.sessionId, coreInfo: self.storageService.coreInfo, logService: self.logService)
+        self.requestService = RequestService(apiKey: configuration.apiKey, secret: configuration.secret, appStoreId: configuration.appStoreId, sessionId: self.sessionId, coreInfo: self.storageService.coreInfo, logService: self.logService)
 
         self.deviceService = DeviceInfoService()
         self.networkService = NetworkInfoService()

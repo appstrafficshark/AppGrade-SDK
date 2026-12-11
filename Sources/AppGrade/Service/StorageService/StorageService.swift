@@ -19,6 +19,7 @@ enum StorageServiceKey: String {
     case sessionsKey = "appgrade_sessions"
     case durationsKey = "appgrade_durations"
     case installSource = "appgrade_install_source"
+    case appStoreId = "appgrade_app_store_id"
 }
 
 // MARK: - StorageServiceProtocol

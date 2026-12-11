@@ -22,8 +22,12 @@ public class AppGrade {
     /// - Parameters:
     ///   - apiKey: The app's SDK key from the AppGrade dashboard (`agk_…`).
     ///   - secret: The app's SDK secret from the AppGrade dashboard (`ags_…`). Used to sign requests.
+    ///   - appStoreId: The app's App Store ID, the number from its App Store link
+    ///     (`apps.apple.com/app/id6800797706` → `"6800797706"`). Optional: by default the SDK
+    ///     reads it from StoreKit, which has it only in App Store builds. Pass it to send events
+    ///     from Xcode and TestFlight builds.
     ///   - enableLogs: Prints SDK logs to the console.
-    public func configure(apiKey: String, secret: String, enableLogs: Bool = false) {
+    public func configure(apiKey: String, secret: String, appStoreId: String? = nil, enableLogs: Bool = false) {
         if !apiKey.hasPrefix("agk_") {
             print("[AppGradeSDK] --- ⚠️ apiKey should start with \"agk_\". Check the key in the AppGrade dashboard")
         }
@@ -32,7 +36,7 @@ public class AppGrade {
         }
         let newCore: AppGradeCore? = lock.withLock {
             guard _core == nil else { return nil }
-            let core = AppGradeCore(configuration: SDKConfiguration(apiKey: apiKey, secret: secret, enableLogs: enableLogs))
+            let core = AppGradeCore(configuration: SDKConfiguration(apiKey: apiKey, secret: secret, appStoreId: appStoreId, enableLogs: enableLogs))
             _core = core
             return core
         }

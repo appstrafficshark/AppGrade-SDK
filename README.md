@@ -66,7 +66,7 @@ Then add the `AppGradeSDK` product to your app target.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/appstrafficshark/AppGrade-SDK.git", from: "1.1.0")
+    .package(url: "https://github.com/appstrafficshark/AppGrade-SDK.git", from: "1.1.1")
 ],
 targets: [
     .target(

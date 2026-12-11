@@ -14,7 +14,7 @@ Each request carries metadata in **HTTP headers** and a snapshot of the device i
 |--------|------|-------------|--------|
 | `api_key` | String | The app's SDK key (`agk_…`) | `configure(apiKey:secret:)` |
 | `bundle_id` | String | App Store ID of the app with the `id` prefix, e.g. `id6800797706`; if it is not known, the bundle ID | `configure(appStoreId:)`, otherwise StoreKit 2 `AppTransaction.appID`, otherwise `Bundle.main.bundleIdentifier` |
-| `sdk_version` | String | SDK version, e.g. `1.1.0` | SDK constant |
+| `sdk_version` | String | SDK version, e.g. `1.1.1` | SDK constant |
 | `sign_timestamp` | Int | Send time in Unix seconds, corrected by the server clock; new on every retry | `Date()` + offset from the `Date` response header |
 | `event_id` | String | Lowercase UUID, new for every event, the same on retries | `UUID()` |
 | `user_id` | String | Device / user identifier | `identifierForVendor` (falls back to a random UUID) |

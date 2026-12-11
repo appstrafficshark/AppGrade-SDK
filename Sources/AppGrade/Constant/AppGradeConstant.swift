@@ -9,7 +9,7 @@ enum AppGradeConstant {
 
     enum SDK {
         /// Sent in the `sdk_version` header. Update before every release, together with the git tag.
-        static let version: String = "1.1.0"
+        static let version: String = "1.1.1"
     }
 
 }

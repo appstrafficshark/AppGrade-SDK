@@ -15,7 +15,7 @@ final class NetworkService: @unchecked Sendable {
 
     private let apiKey: String
     private let secret: String
-    private let bundleId: String
+    private let appStoreIdProvider: AppStoreIdProvider
 
     private let lock = NSLock()
     /// Server time minus device time, in seconds, learned from the `Date` response header.
@@ -23,20 +23,21 @@ final class NetworkService: @unchecked Sendable {
     /// A correction larger than this means the previous signature used a wrong timestamp.
     private let significantClockChange: TimeInterval = 60
 
-    init(apiKey: String, secret: String, bundleId: String = Bundle.main.bundleIdentifier ?? "") {
+    init(apiKey: String, secret: String, appStoreIdProvider: AppStoreIdProvider) {
         self.apiKey = apiKey
         self.secret = secret
-        self.bundleId = bundleId
+        self.appStoreIdProvider = appStoreIdProvider
     }
 
     func send(event: EventModel) async throws {
         guard let url = URL(string: AppGradeConstant.Project.endpointURL) else { throw URLError(.badURL) }
+        let appIdentifier = await appStoreIdProvider.appIdentifier()
 
         // The body is serialized once when the event is created; the same bytes are signed and sent.
         let body = event.payload
         let fields = RequestSignature.Fields(
             apiKey: apiKey,
-            bundleId: bundleId,
+            appIdentifier: appIdentifier,
             sdkVersion: AppGradeConstant.SDK.version,
             signTimestamp: currentSignTimestamp(),
             eventId: event.eventId ?? event.id,
@@ -51,7 +52,8 @@ final class NetworkService: @unchecked Sendable {
         request.httpBody = body
 
         request.setValue(fields.apiKey, forHTTPHeaderField: "api_key")
-        request.setValue(fields.bundleId, forHTTPHeaderField: "bundle_id")
+        // The App Store ID (`id6800797706`), or the bundle identifier if it is not known.
+        request.setValue(fields.appIdentifier, forHTTPHeaderField: "bundle_id")
         request.setValue(fields.sdkVersion, forHTTPHeaderField: "sdk_version")
         request.setValue(fields.signTimestamp, forHTTPHeaderField: "sign_timestamp")
         request.setValue(fields.eventId, forHTTPHeaderField: "event_id")

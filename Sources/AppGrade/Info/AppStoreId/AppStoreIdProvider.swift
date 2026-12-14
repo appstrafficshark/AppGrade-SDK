@@ -2,24 +2,22 @@ import Foundation
 import StoreKit
 
 // MARK: - AppStoreIdProvider
-/// Resolves the value of the `bundle_id` header: the app's App Store ID as `id<number>`
-/// (for example `id6800797706`), or the bundle identifier if the App Store ID is not known.
+/// Resolves the value of the `app_id` header: the app's App Store ID as `id<number>`
+/// (for example `id6800797706`). The header is left out if the ID is not known.
 ///
 /// Sources, in order:
 /// 1. The `appStoreId` passed to `configure`, if any.
 /// 2. The value found earlier and saved in `UserDefaults` (the ID of an app never changes).
 /// 3. StoreKit 2 `AppTransaction.shared.appID`.
-/// 4. `Bundle.main.bundleIdentifier`.
 ///
 /// The SDK never calls `AppTransaction.refresh()`: it can show an Apple ID sign-in prompt.
-/// `appID` is `nil` in Xcode, sandbox and TestFlight builds, so those builds send the bundle
-/// identifier unless `appStoreId` is passed to `configure`.
+/// `appID` is `nil` in Xcode, sandbox and TestFlight builds, so those builds send no
+/// `app_id` unless `appStoreId` is passed to `configure`.
 actor AppStoreIdProvider {
 
     private let override: String?
     private let logService: LogServiceProtocol
     private let defaults: UserDefaults
-    private let bundleId: String
 
     private var cached: String?
     private var lookup: Task<String?, Never>?
@@ -30,22 +28,13 @@ actor AppStoreIdProvider {
     /// the Simulator); events must not wait for it longer than this.
     private let lookupTimeout: Duration = .seconds(5)
 
-    init(override: String?,
-         logService: LogServiceProtocol,
-         defaults: UserDefaults = .standard,
-         bundleId: String = Bundle.main.bundleIdentifier ?? "") {
+    init(override: String?, logService: LogServiceProtocol, defaults: UserDefaults = .standard) {
         self.override = override.flatMap(Self.normalize)
         self.logService = logService
         self.defaults = defaults
-        self.bundleId = bundleId
         if let override, self.override == nil {
             logService.log("⚠️ appStoreId \"\(override)\" is not an App Store ID (expected digits, e.g. \"6800797706\"); it is ignored", debugLog: false)
         }
-    }
-
-    /// The App Store ID as `id<number>`, or the bundle identifier if the App Store ID is not known.
-    func appIdentifier() async -> String {
-        return await appStoreId() ?? bundleId
     }
 
     /// The App Store ID as `id<number>`, or `nil` if it is not known yet.
@@ -74,7 +63,7 @@ actor AppStoreIdProvider {
             logService.log("✅ App Store ID: \(result)", debugLog: true)
         } else {
             lastFailedLookup = Date()
-            logService.log("⚠️ App Store ID is not available from StoreKit (normal in Xcode, sandbox and TestFlight builds). Sending the bundle ID \"\(bundleId)\" instead", debugLog: false)
+            logService.log("⚠️ App Store ID is not available from StoreKit (normal in Xcode, sandbox and TestFlight builds). Events are sent without app_id", debugLog: false)
         }
         return result
     }

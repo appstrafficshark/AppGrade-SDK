@@ -46,7 +46,7 @@ AppGrade.pro is built for developers who want:
 - iOS 16.0+
 - Xcode 15+ / Swift 5.8+
 - An SDK key (`agk_…`) and secret (`ags_…`) from the AppGrade dashboard. They are issued after you
-  confirm ownership of the app and work only for that app's App Store ID.
+  confirm ownership of the app and work only for the app's bundle ID.
 
 ---
 
@@ -66,7 +66,7 @@ Then add the `AppGradeSDK` product to your app target.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/appstrafficshark/AppGrade-SDK.git", from: "1.1.1")
+    .package(url: "https://github.com/appstrafficshark/AppGrade-SDK.git", from: "1.1.0")
 ],
 targets: [
     .target(
@@ -138,14 +138,13 @@ Set it to `false` in release builds.
 
 ### App Store ID
 
-The SDK identifies the app by its App Store ID, the number in its App Store link:
+Besides the bundle ID, the SDK sends the app's App Store ID, the number in its App Store link:
 `apps.apple.com/app/id6800797706` → `6800797706`.
 
 - In App Store builds the SDK reads it from StoreKit 2 (`AppTransaction.appID`), so
   `appStoreId` can be left out.
-- In Xcode, sandbox and TestFlight builds StoreKit has no App Store ID. Then the SDK sends the
-  bundle identifier instead. Pass `appStoreId` to `configure` to send the App Store ID from
-  those builds too.
+- In Xcode, sandbox and TestFlight builds StoreKit has no App Store ID. Events are still
+  sent, just without it. Pass `appStoreId` to `configure` to send it from those builds too.
 
 `"6800797706"` and `"id6800797706"` are both accepted.
 
@@ -283,8 +282,8 @@ With `enableLogs: true` the SDK prints what it does:
 | Log | Meaning |
 |-----|---------|
 | `✅ Sent launch_app event_id=…` | The event reached the server |
-| `🗑 Dropping rejected … HTTP 401` | Wrong key or secret, or the key belongs to another app |
-| `⚠️ App Store ID is not available from StoreKit` | Xcode or TestFlight build without `appStoreId`. The bundle ID is sent instead |
+| `🗑 Dropping rejected … HTTP 401` | Wrong key or secret, or the key belongs to another bundle ID |
+| `⚠️ App Store ID is not available from StoreKit` | Xcode or TestFlight build without `appStoreId`. Events are sent without `app_id` |
 | `🗑 Dropping rejected … HTTP 409` | The server has already received this event |
 | `❌ Send failed …` | Network error. The SDK retries automatically |
 

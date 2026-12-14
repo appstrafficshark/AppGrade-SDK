@@ -5,7 +5,7 @@ import CryptoKit
 /// HMAC-SHA256 request signature, version `v1`.
 ///
 /// The string to sign is 11 lines joined with `\n` (no trailing newline):
-/// `v1`, api_key, bundle_id (the App Store ID `id6800797706`, or the bundle identifier), sdk_version, sign_timestamp, event_id, user_id, session_id,
+/// `v1`, api_key, bundle_id, sdk_version, sign_timestamp, event_id, user_id, session_id,
 /// event_name, created_at, hex(sha256(body)).
 /// Every value is exactly the string sent in the matching header; a missing value is an empty string.
 enum RequestSignature {
@@ -14,8 +14,7 @@ enum RequestSignature {
 
     struct Fields {
         let apiKey: String
-        /// Sent in the `bundle_id` header: the App Store ID or the bundle identifier.
-        let appIdentifier: String
+        let bundleId: String
         let sdkVersion: String
         let signTimestamp: String
         let eventId: String
@@ -33,7 +32,7 @@ enum RequestSignature {
     static func stringToSign(_ fields: Fields, bodyHash: String) -> String {
         return [version,
                 fields.apiKey,
-                fields.appIdentifier,
+                fields.bundleId,
                 fields.sdkVersion,
                 fields.signTimestamp,
                 fields.eventId,

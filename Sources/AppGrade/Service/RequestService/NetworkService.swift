@@ -15,6 +15,7 @@ final class NetworkService: @unchecked Sendable {
 
     private let apiKey: String
     private let secret: String
+    private let bundleId: String
     private let appStoreIdProvider: AppStoreIdProvider
 
     private let lock = NSLock()
@@ -23,21 +24,23 @@ final class NetworkService: @unchecked Sendable {
     /// A correction larger than this means the previous signature used a wrong timestamp.
     private let significantClockChange: TimeInterval = 60
 
-    init(apiKey: String, secret: String, appStoreIdProvider: AppStoreIdProvider) {
+    init(apiKey: String, secret: String, bundleId: String = Bundle.main.bundleIdentifier ?? "", appStoreIdProvider: AppStoreIdProvider) {
         self.apiKey = apiKey
         self.secret = secret
+        self.bundleId = bundleId
         self.appStoreIdProvider = appStoreIdProvider
     }
 
     func send(event: EventModel) async throws {
         guard let url = URL(string: AppGradeConstant.Project.endpointURL) else { throw URLError(.badURL) }
-        let appIdentifier = await appStoreIdProvider.appIdentifier()
+        // Resolved before signing: the lookup can take seconds and must not age `sign_timestamp`.
+        let appStoreId = await appStoreIdProvider.appStoreId()
 
         // The body is serialized once when the event is created; the same bytes are signed and sent.
         let body = event.payload
         let fields = RequestSignature.Fields(
             apiKey: apiKey,
-            appIdentifier: appIdentifier,
+            bundleId: bundleId,
             sdkVersion: AppGradeConstant.SDK.version,
             signTimestamp: currentSignTimestamp(),
             eventId: event.eventId ?? event.id,
@@ -52,8 +55,7 @@ final class NetworkService: @unchecked Sendable {
         request.httpBody = body
 
         request.setValue(fields.apiKey, forHTTPHeaderField: "api_key")
-        // The App Store ID (`id6800797706`), or the bundle identifier if it is not known.
-        request.setValue(fields.appIdentifier, forHTTPHeaderField: "bundle_id")
+        request.setValue(fields.bundleId, forHTTPHeaderField: "bundle_id")
         request.setValue(fields.sdkVersion, forHTTPHeaderField: "sdk_version")
         request.setValue(fields.signTimestamp, forHTTPHeaderField: "sign_timestamp")
         request.setValue(fields.eventId, forHTTPHeaderField: "event_id")
@@ -63,6 +65,9 @@ final class NetworkService: @unchecked Sendable {
         request.setValue(fields.createdAt, forHTTPHeaderField: "created_at")
         request.setValue(signature, forHTTPHeaderField: "signature")
         // Not part of the signature.
+        if let appStoreId {
+            request.setValue(appStoreId, forHTTPHeaderField: "app_id")
+        }
         request.setValue("\(event.coreInfo.launchCount)", forHTTPHeaderField: "launch_counter")
         request.setValue("\(event.sessionTime)", forHTTPHeaderField: "session_time")
 

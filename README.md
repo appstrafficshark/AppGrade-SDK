@@ -320,3 +320,9 @@ With `enableLogs: true` the SDK prints what it does:
 
 In the Simulator, Apple Ads attribution is not available (`Attribution is only available on iOS or
 ipadOS` in the console) and the install is reported as `organic`. Test attribution on a real device.
+
+---
+
+## 📄 License
+
+The SDK is available under the MIT license. See [LICENSE](LICENSE).

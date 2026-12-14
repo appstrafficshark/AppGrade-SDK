@@ -98,7 +98,7 @@ struct MyApp: App {
         AppGrade.shared.configure(
             apiKey: "agk_YOUR_KEY",
             secret: "ags_YOUR_SECRET",
-            appStoreId: "6800797706", // optional, see below
+            appStoreId: "YOUR_APP_STORE_ID", // optional, see below
             enableLogs: true
         )
     }
@@ -125,7 +125,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         AppGrade.shared.configure(
             apiKey: "agk_YOUR_KEY",
             secret: "ags_YOUR_SECRET",
-            appStoreId: "6800797706", // optional, see below
+            appStoreId: "YOUR_APP_STORE_ID", // optional, see below
             enableLogs: true
         )
         return true
@@ -133,20 +133,51 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 }
 ```
 
+### UIKit with SceneDelegate
+
+If your app has a `SceneDelegate`, the `AppDelegate` example above still works and is the preferred
+place: it runs once, before any scene is created. If you set everything up in `SceneDelegate`, call
+`configure` when the scene connects:
+
+```swift
+import UIKit
+import AppGradeSDK
+
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+
+    var window: UIWindow?
+
+    func scene(_ scene: UIScene,
+               willConnectTo session: UISceneSession,
+               options connectionOptions: UIScene.ConnectionOptions) {
+        AppGrade.shared.configure(
+            apiKey: "agk_YOUR_KEY",
+            secret: "ags_YOUR_SECRET",
+            appStoreId: "YOUR_APP_STORE_ID", // optional, see below
+            enableLogs: true
+        )
+        // Your window setup
+    }
+}
+```
+
+Call `configure` in one place only. In apps with several windows this method runs for every scene;
+the SDK ignores the extra calls and prints a warning.
+
 `enableLogs: true` prints SDK logs to the Xcode console, prefixed with `[AppGradeSDK]`.
 Set it to `false` in release builds.
 
 ### App Store ID
 
 Besides the bundle ID, the SDK sends the app's App Store ID, the number in its App Store link:
-`apps.apple.com/app/id6800797706` → `6800797706`.
+`apps.apple.com/app/id1234567890` → `1234567890`.
 
 - In App Store builds the SDK reads it from StoreKit 2 (`AppTransaction.appID`), so
   `appStoreId` can be left out.
 - In Xcode, sandbox and TestFlight builds StoreKit has no App Store ID. Events are still
   sent, just without it. Pass `appStoreId` to `configure` to send it from those builds too.
 
-`"6800797706"` and `"id6800797706"` are both accepted.
+`"1234567890"` and `"id1234567890"` are both accepted.
 
 ---
 

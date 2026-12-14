@@ -23,7 +23,7 @@ public class AppGrade {
     ///   - apiKey: The app's SDK key from the AppGrade dashboard (`agk_…`).
     ///   - secret: The app's SDK secret from the AppGrade dashboard (`ags_…`). Used to sign requests.
     ///   - appStoreId: The app's App Store ID, the number from its App Store link
-    ///     (`apps.apple.com/app/id6800797706` → `"6800797706"`). Optional: by default the SDK
+    ///     (`apps.apple.com/app/id1234567890` → `"1234567890"`). Optional: by default the SDK
     ///     reads it from StoreKit, which has it only in App Store builds. Pass it to send `app_id`
     ///     from Xcode and TestFlight builds too.
     ///   - enableLogs: Prints SDK logs to the console.

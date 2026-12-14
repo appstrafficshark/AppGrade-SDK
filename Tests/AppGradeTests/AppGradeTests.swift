@@ -47,9 +47,9 @@ struct RequestSignatureTests {
 struct AppStoreIdTests {
 
     @Test func acceptsNumberOrIdPrefix() {
-        #expect(AppStoreIdProvider.normalize("6800797706") == "id6800797706")
-        #expect(AppStoreIdProvider.normalize("id6800797706") == "id6800797706")
-        #expect(AppStoreIdProvider.normalize(" ID6800797706 ") == "id6800797706")
+        #expect(AppStoreIdProvider.normalize("1234567890") == "id1234567890")
+        #expect(AppStoreIdProvider.normalize("id1234567890") == "id1234567890")
+        #expect(AppStoreIdProvider.normalize(" ID1234567890 ") == "id1234567890")
     }
 
     @Test func rejectsNonNumericValues() {
@@ -63,15 +63,15 @@ struct AppStoreIdTests {
     @Test func overrideWinsOverStoreKit() async {
         let defaults = UserDefaults(suiteName: "AppStoreIdTests")!
         defaults.removePersistentDomain(forName: "AppStoreIdTests")
-        let provider = AppStoreIdProvider(override: "6800797706", logService: LogService(enableLogs: false), defaults: defaults)
-        #expect(await provider.appStoreId() == "id6800797706")
+        let provider = AppStoreIdProvider(override: "1234567890", logService: LogService(enableLogs: false), defaults: defaults)
+        #expect(await provider.appStoreId() == "id1234567890")
     }
 
     @Test func savedValueIsUsedWithoutStoreKit() async {
         let defaults = UserDefaults(suiteName: "AppStoreIdTests.saved")!
-        defaults.set("id6800797706", forKey: StorageServiceKey.appStoreId.rawValue)
+        defaults.set("id1234567890", forKey: StorageServiceKey.appStoreId.rawValue)
         let provider = AppStoreIdProvider(override: nil, logService: LogService(enableLogs: false), defaults: defaults)
-        #expect(await provider.appStoreId() == "id6800797706")
+        #expect(await provider.appStoreId() == "id1234567890")
         defaults.removePersistentDomain(forName: "AppStoreIdTests.saved")
     }
 

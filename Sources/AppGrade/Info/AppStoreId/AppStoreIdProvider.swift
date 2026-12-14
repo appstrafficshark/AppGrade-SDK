@@ -3,7 +3,7 @@ import StoreKit
 
 // MARK: - AppStoreIdProvider
 /// Resolves the value of the `app_id` header: the app's App Store ID as `id<number>`
-/// (for example `id6800797706`). The header is left out if the ID is not known.
+/// (for example `id1234567890`). The header is left out if the ID is not known.
 ///
 /// Sources, in order:
 /// 1. The `appStoreId` passed to `configure`, if any.
@@ -33,7 +33,7 @@ actor AppStoreIdProvider {
         self.logService = logService
         self.defaults = defaults
         if let override, self.override == nil {
-            logService.log("⚠️ appStoreId \"\(override)\" is not an App Store ID (expected digits, e.g. \"6800797706\"); it is ignored", debugLog: false)
+            logService.log("⚠️ appStoreId \"\(override)\" is not an App Store ID (expected digits, e.g. \"1234567890\"); it is ignored", debugLog: false)
         }
     }
 
@@ -68,7 +68,7 @@ actor AppStoreIdProvider {
         return result
     }
 
-    /// Accepts `6800797706` or `id6800797706` and returns `id6800797706`.
+    /// Accepts `1234567890` or `id1234567890` and returns `id1234567890`.
     static func normalize(_ raw: String) -> String? {
         var digits = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         if digits.lowercased().hasPrefix("id") {

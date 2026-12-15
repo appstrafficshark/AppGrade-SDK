@@ -3,6 +3,9 @@
 
 **Lightweight iOS SDK for analytics, attribution, subscriptions, and user behavior tracking.**
 
+📘 **[Step-by-step setup guide with screenshots](https://docs.appgrade.pro/set-up-your-apps/appgrade-sdk)**: confirming app ownership, getting the SDK
+key and integrating the SDK.
+
 AppGrade.pro helps you understand your users by collecting **device, network, attribution, receipt, and session data** — and sending it to the AppGrade backend in a clean, structured way.
 
 ---
@@ -47,6 +50,7 @@ AppGrade.pro is built for developers who want:
 - Xcode 15+ / Swift 5.8+
 - An SDK key (`agk_…`) and secret (`ags_…`) from the AppGrade dashboard. They are issued after you
   confirm ownership of the app and work only for the app's bundle ID.
+  See the [setup guide](https://docs.appgrade.pro/set-up-your-apps/appgrade-sdk) for how to get them.
 
 ---
 
@@ -320,6 +324,13 @@ With `enableLogs: true` the SDK prints what it does:
 
 In the Simulator, Apple Ads attribution is not available (`Attribution is only available on iOS or
 ipadOS` in the console) and the install is reported as `organic`. Test attribution on a real device.
+
+---
+
+## 💬 Help
+
+- [Setup guide](https://docs.appgrade.pro/set-up-your-apps/appgrade-sdk)
+- [AppGrade Help Center](https://docs.appgrade.pro)
 
 ---
 
